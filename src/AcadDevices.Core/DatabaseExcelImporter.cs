@@ -84,7 +84,8 @@ namespace AcadDevices.Core
                 var rows = ReadRows(source, columns, errors);
                 preview.Rows = rows.ToArray();
                 var result = Run(transaction, table, columns, preview.Rows, errors, preview: true);
-                transaction.Rollback();
+                if (!connection.AutoCommit)
+                    transaction.Rollback();
                 preview.Report = result;
             }
             return preview;
@@ -120,7 +121,8 @@ namespace AcadDevices.Core
                     }
                     return result;
                 }
-                transaction.Rollback();
+                if (!connection.AutoCommit)
+                    transaction.Rollback();
                 return new ExcelImportReport(0, 0, errors);
             }
         }
@@ -287,6 +289,9 @@ namespace AcadDevices.Core
                 catch (Exception error) when (error is SQLiteException || error is DBConcurrencyException)
                 {
                     errors.Add($"Строка данных {row.Number}: {error.Message}");
+                    // Some constraints and triggers can roll back the whole transaction.
+                    if (transaction.Connection.AutoCommit)
+                        return new ExcelImportReport(0, 0, errors);
                     try
                     {
                         Execute(transaction, "ROLLBACK TO excel_row");
@@ -294,7 +299,6 @@ namespace AcadDevices.Core
                     }
                     catch (SQLiteException)
                     {
-                        // A trigger can use RAISE(ROLLBACK), ending the import transaction itself.
                         return new ExcelImportReport(0, 0, errors);
                     }
                 }

@@ -317,6 +317,20 @@ namespace AcadDevices.Tests
                 Check(!deferred.Report.Success && deferred.Report.Errors.Any(error => error.Contains("Parents")),
                     "Preview surfaces deferred foreign-key errors before confirmation.");
             }
+
+            database.ExecuteSql("CREATE TABLE RollbackItems (Id INTEGER PRIMARY KEY, " +
+                "Name TEXT UNIQUE ON CONFLICT ROLLBACK); INSERT INTO RollbackItems VALUES (1, 'existing')");
+            using (var workbook = new DataSet())
+            {
+                var sheet = workbook.Tables.Add("RollbackItems");
+                sheet.Columns.Add("Name");
+                sheet.Rows.Add("first new row");
+                sheet.Rows.Add("existing");
+                var rollback = importer.Preview("RollbackItems", workbook);
+                Check(!rollback.Report.Success && rollback.Report.Errors.Single().Contains("UNIQUE") &&
+                    database.LoadTable("RollbackItems").Data.Rows.Count == 1,
+                    "ON CONFLICT ROLLBACK preserves the preview error and leaves all rows unchanged.");
+            }
         }
 
         private static void WriteHeader(IXLWorksheet sheet)
