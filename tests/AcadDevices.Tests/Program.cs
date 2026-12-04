@@ -368,7 +368,12 @@ namespace AcadDevices.Tests
                         dialog.Location = new Point(editor.Left + 80, editor.Top + 95);
                         Check(Button(dialog, "Сохранить в базу").Enabled && dialog.Report.Updated == 1,
                             "Import preview enables confirmation for a valid sheet.");
-                        Capture(dialog, Path.Combine(destination, "import-preview.png"));
+                        dialog.Show(editor);
+                        using (var bitmap = new Bitmap(dialog.ClientSize.Width, dialog.ClientSize.Height))
+                        {
+                            dialog.DrawToBitmap(bitmap, new Rectangle(Point.Empty, bitmap.Size));
+                            bitmap.Save(Path.Combine(destination, "import-preview.png"));
+                        }
                     }
                 }
             }
