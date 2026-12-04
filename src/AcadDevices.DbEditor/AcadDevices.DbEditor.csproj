@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="AcadDevices.Tests" />
+    <InternalsVisibleTo Include="AcadDevices.DbEditor.Desktop" />
     <ProjectReference Include="../AcadDevices.Core/AcadDevices.Core.csproj" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Windows.Forms" />
