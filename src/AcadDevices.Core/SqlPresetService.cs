@@ -44,12 +44,13 @@ namespace AcadDevices.Core
             try
             {
                 var statements = ReadStatements(sqlText).ToArray();
-                var created = statements.Where(statement => statement.Create)
-                    .ToLookup(statement => statement.Name, StringComparer.OrdinalIgnoreCase);
-                foreach (var statement in statements.Where(statement => !statement.Create))
+                var remainingCreates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var statement in statements.Reverse())
                 {
-                    if (!created.Contains(statement.Name))
-                        throw new PresetException(statement.Line, "DROP VIEW требует CREATE VIEW для того же имени в пресете.");
+                    if (statement.Create)
+                        remainingCreates.Add(statement.Name);
+                    else if (!remainingCreates.Contains(statement.Name))
+                        throw new PresetException(statement.Line, "После DROP VIEW требуется CREATE VIEW для того же имени в пресете.");
                 }
 
                 using (var connection = database.OpenConnection())

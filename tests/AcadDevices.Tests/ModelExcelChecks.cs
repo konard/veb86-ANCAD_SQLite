@@ -83,16 +83,17 @@ namespace AcadDevices.Tests
                 "CREATE VIEW Totals AS SELECT SUM(Spec_Count) AS Count FROM Repeat_Spec; " +
                 "CREATE VIEW MyReport AS SELECT Count FROM Totals; " +
                 "CREATE VIEW OptionalView AS SELECT * FROM MissingTable");
-            var withoutObsolete = ModelSchema.Replace(",\n            {\"id\":\"Obsolete\",\"parameters\":[]}", "");
+            var withoutObsolete = ModelSchema.Replace("\r\n", "\n").Replace(",\n            {\"id\":\"Obsolete\",\"parameters\":[]}", "");
             builder.Sync(new ModelSnapshot("Lights.dwg", withoutObsolete, new[]
             {
                 Equipment(7), new ModelEntity(Guid.NewGuid(), "A2", "Line")
             }, DateTimeOffset.UtcNow));
-            Check(database.GetViews().SequenceEqual(new[] { "MyReport", "OptionalView", "Totals" }) &&
-                (double)database.LoadView("MyReport").Rows[0][0] == 7 &&
-                (string)database.LoadTable("Notes").Data.Rows[0]["Text"] == "keep" &&
-                !database.GetTables().Contains("Obsolete") && database.LoadTable("AllEntities").Data.Rows.Count == 2,
-                "Sync replaces managed tables and keeps independent tables, valid dependent views and existing invalid view definitions.");
+            Check(database.GetViews().SequenceEqual(new[] { "MyReport", "OptionalView", "Totals" }),
+                "Sync preserves dependent views and pre-existing invalid view definitions.");
+            Check((double)database.LoadView("MyReport").Rows[0][0] == 7, "Existing views read the new model rows.");
+            Check((string)database.LoadTable("Notes").Data.Rows[0]["Text"] == "keep", "Sync keeps unrelated tables.");
+            Check(!database.GetTables().Contains("Obsolete") && database.LoadTable("AllEntities").Data.Rows.Count == 2,
+                "Sync removes obsolete model tables and replaces model rows.");
             Throws<SQLiteException>(() => builder.Sync(Snapshot(Equipment(3), Equipment(4))));
             var badViewSchema = withoutObsolete.Replace("Spec_Count", "Spec_Quantity");
             Throws<InvalidDataException>(() => builder.Sync(new ModelSnapshot("Lights.dwg", badViewSchema,
@@ -178,6 +179,7 @@ namespace AcadDevices.Tests
                 "The sample presets join cable endpoints and group devices by panel.");
             var output = Path.Combine(directory, "Specification.xlsx");
             var template = Path.Combine(Examples, "spec-template.xlsx");
+            Throws<ArgumentException>(() => new DatabaseExcelExporter(database).Export(template, database.FilePath));
             var report = new DatabaseExcelExporter(database, new InspectExport(false)).Export(template, output,
                 new Dictionary<string, object> { ["drawingname"] = "Проверка.dwg" });
             Check(report.InsertedRowsCount == 2 && report.FormulasRecalculated && report.Warnings.Count == 0,

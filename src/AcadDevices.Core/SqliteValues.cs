@@ -20,8 +20,9 @@ namespace AcadDevices.Core
             }
             else if (IsNumber(value))
             {
-                if (value is double number)
+                if (value is double || value is float)
                 {
+                    var number = Convert.ToDouble(value, Culture);
                     // double(long.MaxValue) rounds to 2^63, outside the range of SQLite INTEGER.
                     if (number >= -9223372036854775808d && number < 9223372036854775808d &&
                         Math.Truncate(number) == number)

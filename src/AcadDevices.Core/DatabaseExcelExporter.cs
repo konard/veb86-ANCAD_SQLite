@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Data.SQLite;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using AncadXlsx.Core;
 using static AcadDevices.Core.SqliteDatabase;
@@ -23,6 +24,10 @@ namespace AcadDevices.Core
         public ExportReport Export(string templatePath, string outputPath,
             IReadOnlyDictionary<string, object> variables = null, bool includeMetadata = false)
         {
+            if (!string.Equals(Path.GetExtension(outputPath), ".xlsx", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(Path.GetFullPath(outputPath), database.FilePath, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Укажите отдельный выходной файл .xlsx.", nameof(outputPath));
+
             using (var data = new DataSet { Locale = CultureInfo.InvariantCulture })
             {
                 var scalars = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
