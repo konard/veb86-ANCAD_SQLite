@@ -2,13 +2,12 @@ using System;
 using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
-using AncadXlsx.Core;
 
 namespace AcadDevices.DbEditor
 {
     internal sealed class ExcelExportDialog : Form
     {
-        internal ExcelExportDialog(ExportReport report, string summary, EditorTheme theme)
+        internal ExcelExportDialog(SpreadsheetExportResult report, string summary, EditorTheme theme)
         {
             Text = "Отчёт Excel сохранён";
             StartPosition = FormStartPosition.CenterParent;

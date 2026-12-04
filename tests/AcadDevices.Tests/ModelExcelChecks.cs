@@ -186,7 +186,23 @@ namespace AcadDevices.Tests
             {
                 var check = (SpreadsheetHostCheck)domain.CreateInstanceAndUnwrap(
                     typeof(SpreadsheetHostCheck).Assembly.FullName, typeof(SpreadsheetHostCheck).FullName);
-                check.Run(temp);
+                var database = ExampleDatabase(Path.Combine(temp, "Host.db"));
+                var template = Path.Combine(Examples, "spec-template.xlsx");
+                var output = Path.Combine(temp, "Host.xlsx");
+                var input = Path.Combine(temp, "Device.xlsx");
+                var deviceId = (string)database.ExecuteQuery("SELECT Device_Id FROM Devices LIMIT 1").Rows[0][0];
+                using (var workbook = new XLWorkbook())
+                {
+                    var sheet = workbook.AddWorksheet("Devices");
+                    sheet.Cell("A1").Value = "Device_Id";
+                    sheet.Cell("B1").Value = "Name";
+                    sheet.Cell("A2").Value = deviceId;
+                    sheet.Cell("B2").Value = "Updated in CAD-style host";
+                    workbook.SaveAs(input);
+                }
+                check.Run(database.FilePath, template, output, input);
+                Check(File.Exists(output) && database.ExecuteQuery("SELECT Name FROM Devices WHERE Name = 'Updated in CAD-style host'").Rows.Count == 1,
+                    "The CAD-style host produced a workbook and committed the imported change.");
             }
             finally
             {
@@ -194,7 +210,7 @@ namespace AcadDevices.Tests
             }
         }
 
-        internal static void CheckExport(string directory)
+        private static void CheckExport(string directory)
         {
             var database = ExampleDatabase(Path.Combine(directory, "Export.db"));
             var endpoints = database.LoadView("Cable_Journal").Rows[0];
@@ -315,10 +331,22 @@ namespace AcadDevices.Tests
 
     public sealed class SpreadsheetHostCheck : MarshalByRefObject
     {
-        public void Run(string directory)
+        public void Run(string database, string template, string output, string input)
         {
-            using (var bindings = new AcadDevices.DbEditor.SpreadsheetBindings())
-                Program.CheckExport(directory);
+            using (var session = new AcadDevices.DbEditor.SpreadsheetSession())
+            {
+                var report = session.Worker.Export(database, template, output);
+                if (report.InsertedRowsCount != 2 || report.Warnings.Length != 0)
+                    throw new InvalidOperationException("The spreadsheet domain did not export the specification.");
+                var sheets = session.Worker.OpenWorkbook(database, output);
+                var preview = session.Worker.Preview("Devices", sheets.Single());
+                if (preview.Success || preview.Errors.Count == 0)
+                    throw new InvalidOperationException("The spreadsheet domain did not return Excel preview diagnostics.");
+                sheets = session.Worker.OpenWorkbook(database, input);
+                preview = session.Worker.Preview("Devices", sheets.Single());
+                if (!preview.Success || preview.Updated != 1 || !session.Worker.Apply().Success)
+                    throw new InvalidOperationException("The spreadsheet domain did not apply the Excel import.");
+            }
         }
     }
 }

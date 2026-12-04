@@ -9,6 +9,7 @@ using static AcadDevices.Core.SqliteDatabase;
 
 namespace AcadDevices.Core
 {
+    [Serializable]
     public sealed class ExcelImportReport
     {
         internal ExcelImportReport(int added, int updated, List<string> errors)

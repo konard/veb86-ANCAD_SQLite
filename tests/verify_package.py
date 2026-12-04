@@ -41,6 +41,7 @@ def verify(archive_path):
             "INSTALL.md",
             bundle + "PackageContents.xml",
             prefix + "AcadDevices.DbEditor.Desktop.exe.config",
+            prefix + "AcadDevices.Spreadsheet.config",
             *(prefix + name for name in (*x64_binaries, *managed_dependencies, *presets)),
         }
         manifest = ET.fromstring(archive.read(bundle + "PackageContents.xml"))
@@ -65,6 +66,12 @@ def verify(archive_path):
             assert image[pe_offset:pe_offset + 4] == b"PE\0\0", binary
             machine, = struct.unpack_from("<H", image, pe_offset + 4)
             assert machine in ({0x8664} if binary in x64_binaries else {0x14C, 0x8664}), binary
+
+        binding = "{urn:schemas-microsoft-com:asm.v1}"
+        spreadsheet_config = ET.fromstring(archive.read(prefix + "AcadDevices.Spreadsheet.config"))
+        assert {entry.get("name") for entry in spreadsheet_config.findall(
+            f"./runtime/{binding}assemblyBinding/{binding}dependentAssembly/{binding}assemblyIdentity"
+        )} == {"System.Buffers", "System.Memory", "System.Numerics.Vectors", "System.Runtime.CompilerServices.Unsafe"}
 
         for preset in presets:
             assert "CREATE VIEW " in archive.read(prefix + preset).decode("utf-8"), preset

@@ -46,7 +46,9 @@ namespace AcadDevices.DbEditor
                 if (output.ShowDialog(this) != DialogResult.OK)
                     return;
 
-                var report = new DatabaseExcelExporter(database).Export(template.FileName, output.FileName);
+                SpreadsheetExportResult report;
+                using (var session = new SpreadsheetSession())
+                    report = session.Worker.Export(database.FilePath, template.FileName, output.FileName);
                 var summary = $"Создано листов из шаблонов: {report.GeneratedSheetsCount}. Вставлено строк: {report.InsertedRowsCount}.";
                 SetStatus(summary + $" {report.OutputFilePath}");
                 using (var dialog = new ExcelExportDialog(report, summary, theme))
@@ -64,14 +66,15 @@ namespace AcadDevices.DbEditor
             {
                 if (dialog.ShowDialog(this) != DialogResult.OK)
                     return;
-                var importer = new DatabaseExcelImporter(database);
                 var target = table.Data.TableName;
-                using (var workbook = importer.ReadWorkbook(dialog.FileName))
-                using (var preview = new ExcelImportDialog(importer, target, workbook, theme))
+                using (var session = new SpreadsheetSession())
                 {
-                    if (preview.ShowDialog(this) != DialogResult.OK)
-                        return;
-                    var report = importer.Apply(preview.Preview);
+                    var sheets = session.Worker.OpenWorkbook(database.FilePath, dialog.FileName);
+                    using (var preview = new ExcelImportDialog(target, sheets,
+                        sheet => session.Worker.Preview(target, sheet), theme))
+                        if (preview.ShowDialog(this) != DialogResult.OK)
+                            return;
+                    var report = session.Worker.Apply();
                     if (!report.Success)
                     {
                         SetStatus(string.Join(Environment.NewLine, report.Errors), isError: true);

@@ -14,7 +14,6 @@ namespace AcadDevices.DbEditor
         public void EditDatabase()
         {
             var document = AcadApplication.DocumentManager.MdiActiveDocument;
-            using (var bindings = new SpreadsheetBindings())
             using (var editor = new DbEditorForm(allowDrawingSelection: document != null))
             {
                 AcadApplication.ShowModalDialog(editor);

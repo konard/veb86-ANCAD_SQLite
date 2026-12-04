@@ -3,6 +3,7 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="AcadDevices.Spreadsheet.config" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="AcadDevices.Tests" />
     <InternalsVisibleTo Include="AcadDevices.DbEditor.Desktop" />
     <ProjectReference Include="../AcadDevices.Core/AcadDevices.Core.csproj" />

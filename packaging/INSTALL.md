@@ -18,6 +18,7 @@
     ├── AcadDevices.DbEditor.dll
     ├── AcadDevices.Core.dll
     ├── AcadDevices.DbEditor.Desktop.exe (и файл .config)
+    ├── AcadDevices.Spreadsheet.config
     ├── AncadXlsx.Core.dll, ClosedXML.dll и их зависимости
     ├── System.Data.SQLite.dll
     ├── x64\SQLite.Interop.dll

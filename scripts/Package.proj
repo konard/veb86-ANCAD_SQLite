@@ -14,6 +14,7 @@
     <Binary Include="AncadXlsx.Core.dll;ClosedXML.dll;ClosedXML.Parser.dll;DocumentFormat.OpenXml.dll;DocumentFormat.OpenXml.Framework.dll" />
     <Binary Include="ExcelNumberFormat.dll;Microsoft.Bcl.HashCode.dll;RBush.dll;SixLabors.Fonts.dll" />
     <Binary Include="System.Buffers.dll;System.Memory.dll;System.Numerics.Vectors.dll;System.Runtime.CompilerServices.Unsafe.dll" />
+    <EditorConfig Include="AcadDevices.Spreadsheet.config" />
     <Desktop Include="AcadDevices.DbEditor.Desktop.exe;AcadDevices.DbEditor.Desktop.exe.config" />
     <Preset Include="$(Root)examples/presets/*.sql" />
   </ItemGroup>
@@ -23,6 +24,8 @@
     <RemoveDir Directories="$(Stage)" />
     <Copy SourceFiles="@(Binary->'$(BuildOutput)%(Identity)')"
           DestinationFiles="@(Binary->'$(Bundle)Contents/Win64/%(Identity)')" />
+    <Copy SourceFiles="@(EditorConfig->'$(BuildOutput)%(Identity)')"
+          DestinationFiles="@(EditorConfig->'$(Bundle)Contents/Win64/%(Identity)')" />
     <Copy SourceFiles="@(Desktop->'$(DesktopOutput)%(Identity)')"
           DestinationFiles="@(Desktop->'$(Bundle)Contents/Win64/%(Identity)')" />
     <Copy SourceFiles="@(Preset)" DestinationFolder="$(Bundle)Contents/Win64/presets" />

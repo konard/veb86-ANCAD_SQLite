@@ -1,7 +1,5 @@
 using System;
-using System.Data;
 using System.Drawing;
-using System.Linq;
 using System.Windows.Forms;
 using AcadDevices.Core;
 
@@ -9,9 +7,7 @@ namespace AcadDevices.DbEditor
 {
     internal sealed class ExcelImportDialog : Form
     {
-        private readonly DatabaseExcelImporter importer;
-        private readonly string target;
-        private readonly DataSet workbook;
+        private readonly Func<string, ExcelImportReport> preview;
         private readonly EditorTheme theme;
         private readonly Button apply = new Button { Text = "Сохранить в базу", AutoSize = true, DialogResult = DialogResult.OK };
         private readonly ComboBox sheets = new ComboBox
@@ -25,11 +21,9 @@ namespace AcadDevices.DbEditor
             AccessibleName = "Ошибки импорта"
         };
 
-        internal ExcelImportDialog(DatabaseExcelImporter importer, string target, DataSet workbook, EditorTheme theme)
+        internal ExcelImportDialog(string target, string[] names, Func<string, ExcelImportReport> preview, EditorTheme theme)
         {
-            this.importer = importer;
-            this.target = target;
-            this.workbook = workbook;
+            this.preview = preview;
             this.theme = theme;
             Text = "Предпросмотр импорта";
             StartPosition = FormStartPosition.CenterParent;
@@ -56,7 +50,6 @@ namespace AcadDevices.DbEditor
             Controls.Add(layout);
 
             theme.ApplyControls(this, apply);
-            var names = workbook.Tables.Cast<DataTable>().Select(table => table.TableName).ToArray();
             sheets.Items.AddRange(names);
             sheets.SelectedIndexChanged += (sender, args) => UpdatePreview();
             if (names.Length == 0)
@@ -66,12 +59,12 @@ namespace AcadDevices.DbEditor
                     name => string.Equals(name, target, StringComparison.OrdinalIgnoreCase)));
         }
 
-        internal ExcelImportPreview Preview { get; private set; }
+        internal ExcelImportReport Report { get; private set; }
 
         private void UpdatePreview()
         {
             apply.Enabled = false;
-            Preview = null;
+            Report = null;
             details.ForeColor = theme.Error;
             summary.Text = "Импорт недоступен";
             if (!(sheets.SelectedItem is string sheet))
@@ -82,8 +75,8 @@ namespace AcadDevices.DbEditor
 
             try
             {
-                Preview = importer.Preview(target, workbook, sheet);
-                var report = Preview.Report;
+                Report = preview(sheet);
+                var report = Report;
                 summary.Text = $"Будет добавлено: {report.Added}. Будет обновлено: {report.Updated}.";
                 apply.Enabled = report.Success && report.Added + report.Updated > 0;
                 details.ForeColor = report.Success ? theme.Text : theme.Error;

@@ -360,11 +360,13 @@ namespace AcadDevices.Tests
                     sheet.Columns.Add("Device_Id");
                     sheet.Columns.Add("Name");
                     sheet.Rows.Add("00112233-4455-6677-8899-AABBCCDDEE02", "Светильник А-1");
-                    using (var dialog = new ExcelImportDialog(new DatabaseExcelImporter(database), "Devices", workbook, EditorTheme.Dark))
+                    var importer = new DatabaseExcelImporter(database);
+                    using (var dialog = new ExcelImportDialog("Devices", new[] { "Devices" },
+                        name => importer.Preview("Devices", workbook, name).Report, EditorTheme.Dark))
                     {
                         dialog.StartPosition = FormStartPosition.Manual;
                         dialog.Location = new Point(editor.Left + 80, editor.Top + 95);
-                        Check(Button(dialog, "Сохранить в базу").Enabled && dialog.Preview.Report.Updated == 1,
+                        Check(Button(dialog, "Сохранить в базу").Enabled && dialog.Report.Updated == 1,
                             "Import preview enables confirmation for a valid sheet.");
                         Capture(dialog, Path.Combine(destination, "import-preview.png"));
                     }
