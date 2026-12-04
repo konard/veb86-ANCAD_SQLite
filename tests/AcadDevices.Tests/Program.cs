@@ -31,6 +31,7 @@ namespace AcadDevices.Tests
                 Test("Atomic SQLite view preset packages", () => CheckPresets(temp));
                 Test("Example model, presets and XLSX formula caches", () => CheckExport(temp));
                 Test("XLSX preview, confirmed writes and rollback", () => CheckImport(temp));
+                Test("Packaged XLSX libraries in a .NET host without redirects", () => CheckHostBindings(temp));
                 Test("WinForms browser, row editing, SQL, filtering and theme", () => CheckEditor(temp));
                 if (args.Length == 1)
                 {
@@ -219,7 +220,7 @@ namespace AcadDevices.Tests
                 metadata.Checked = true;
                 Check(tree.Nodes[2].Nodes[0].Text == "_Meta_Info", "Metadata can be revealed in its own group.");
                 tree.SelectedNode = tree.Nodes[2].Nodes[0];
-                Check(grid.ReadOnly && !import.Enabled, "Metadata is visible for inspection.");
+                Check(!grid.ReadOnly && import.Enabled, "Metadata remains editable after revealing its group.");
                 metadata.Checked = false;
                 Check(tree.Nodes.Count == 2 && !grid.ReadOnly && import.Enabled, "Hiding selected metadata returns to a table.");
 

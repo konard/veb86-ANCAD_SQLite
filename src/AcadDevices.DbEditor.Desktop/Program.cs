@@ -13,6 +13,8 @@ namespace AcadDevices.DbEditor
             Application.SetCompatibleTextRenderingDefault(false);
             using (var editor = new DbEditorForm())
             {
+                editor.StartPosition = FormStartPosition.CenterScreen;
+                editor.ShowInTaskbar = true;
                 if (args.Length != 0)
                 {
                     try

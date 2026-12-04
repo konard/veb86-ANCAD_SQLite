@@ -364,12 +364,20 @@ namespace AcadDevices.DbEditor
         {
             if (showMetadata.Checked)
             {
-                navigation.Nodes.Add(metadata);
-                metadata.Expand();
+                if (metadata.TreeView == null)
+                {
+                    navigation.Nodes.Add(metadata);
+                    metadata.Expand();
+                }
                 return;
             }
 
             var reload = loadedNode?.Parent == metadata;
+            if (reload && !CanDiscardEdits())
+            {
+                showMetadata.Checked = true;
+                return;
+            }
             if (reload)
                 SelectNode(null);
             navigation.Nodes.Remove(metadata);
@@ -405,7 +413,7 @@ namespace AcadDevices.DbEditor
         private void ShowObject(TreeNode node, bool keepFilters = false)
         {
             var snapshot = node.Parent == views ? null : database.LoadTable(node.Text);
-            ShowData(snapshot?.Data ?? database.LoadView(node.Text), node.Parent == tables ? snapshot : null, keepFilters);
+            ShowData(snapshot?.Data ?? database.LoadView(node.Text), snapshot, keepFilters);
             SelectNode(node);
         }
 

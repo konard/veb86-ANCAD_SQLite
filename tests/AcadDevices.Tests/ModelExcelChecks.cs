@@ -170,7 +170,31 @@ namespace AcadDevices.Tests
             }
         }
 
-        private static void CheckExport(string directory)
+        private static void CheckHostBindings(string directory)
+        {
+            var temp = Path.Combine(directory, "XlsxHost");
+            Directory.CreateDirectory(temp);
+            var app = new AppDomainSetup
+            {
+                ApplicationBase = AppDomain.CurrentDomain.BaseDirectory,
+                ConfigurationFile = Path.Combine(temp, "Host.exe.config"),
+                DisallowBindingRedirects = true
+            };
+            File.WriteAllText(app.ConfigurationFile, "<configuration />");
+            var domain = AppDomain.CreateDomain("Spreadsheet host", null, app);
+            try
+            {
+                var check = (SpreadsheetHostCheck)domain.CreateInstanceAndUnwrap(
+                    typeof(SpreadsheetHostCheck).Assembly.FullName, typeof(SpreadsheetHostCheck).FullName);
+                check.Run(temp);
+            }
+            finally
+            {
+                AppDomain.Unload(domain);
+            }
+        }
+
+        internal static void CheckExport(string directory)
         {
             var database = ExampleDatabase(Path.Combine(directory, "Export.db"));
             var endpoints = database.LoadView("Cable_Journal").Rows[0];
@@ -286,6 +310,15 @@ namespace AcadDevices.Tests
             sheet.Cell("C1").Value = "amount";
             sheet.Cell("D1").Value = "Note";
             sheet.Cell("E1").Value = "Derived";
+        }
+    }
+
+    public sealed class SpreadsheetHostCheck : MarshalByRefObject
+    {
+        public void Run(string directory)
+        {
+            using (var bindings = new AcadDevices.DbEditor.SpreadsheetBindings())
+                Program.CheckExport(directory);
         }
     }
 }
