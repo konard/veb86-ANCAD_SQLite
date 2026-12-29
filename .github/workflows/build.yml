@@ -17,6 +17,9 @@ jobs:
       version: ${{ steps.archive.outputs.version }}
     steps:
       - uses: actions/checkout@v5
+      - name: Replay release decisions without publishing
+        shell: bash
+        run: bash experiments/check-release.sh
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: |
