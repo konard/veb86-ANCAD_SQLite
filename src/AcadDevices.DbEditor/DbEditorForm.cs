@@ -11,7 +11,9 @@ namespace AcadDevices.DbEditor
 {
     internal sealed partial class DbEditorForm : Form
     {
-        private const string DatabaseFilter = "База данных SQLite (*.db)|*.db";
+        private const string DatabaseFilter =
+    "SQLite database (*.db;*.sqlite;*.sqlit;*.sqlite3)|*.db;*.sqlite;*.sqlit;*.sqlite3|All files (*.*)|*.*";
+        
         private readonly ToolTip toolTip = new ToolTip();
         private readonly Label path = new Label
         {
